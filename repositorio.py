@@ -1,5 +1,6 @@
 # Importamos módulos propios
 from modelos import Cliente, Cita, Dolencia
+from datetime import datetime
 
 # Importamos módulos
 import json
@@ -81,36 +82,60 @@ class RepositorioClientes:
 
                      
     def cargar(self, id_cliente):
-        """Carga un cliente desde el JSON y reconstruye el objeto"""
-        nombre_archivo = f"{self.carpeta}/Cliente_{id_cliente}.json"
-        try:
-            with open(nombre_archivo, "r", encoding="utf-8") as file:
-                datos = json.load(file)  # json.load devuelve un diccionario
-            # creamos el objeto Cliente con los valores sacados del dict 'datos'
-            cliente = Cliente(
-                id_cliente=datos["id_cliente"],
-                nombre=datos["nombre"],
-                nacimiento=datos["nacimiento"],
-                # Desserialización de Dolencias y Citas
-                dolencias=[Dolencia.a_objeto(dic) for dic in datos["dolencias"]],
-                citas=[Cita.a_objeto(dic) for dic in datos["citas"]],
-            )
-            return cliente
-
-        except (
-            FileNotFoundError,
-            TypeError,
-            ValueError,
-            KeyError,
-            json.JSONDecodeError,
-        ):
-            # El archivo no existe o está dañado
+        """Carga un cliente desde la base de datos"""
+        #fetchone() devuelve una sola fila o None si no encuentra nada
+        fila = self.conexion.execute("SELECT id, nombre, nacimiento FROM clientes WHERE id = ?", (id_cliente,)).fetchone()
+        if fila is None:
             return None
 
-    # NOTA: este método recorre los archivos JSON para listar a los clientes.
-    # Es válido para pocos registros pero a una mayor escala es ineficiente abrir cada archivo
-    # en cada consulta, tendríamos que migrar los archivos JSON a una base de datos
-    # (SQLite, por ejemplo) donde haríamos una consulta directa sin recorrer archivos.
+        dolencias = self._cargar_dolencias(id_cliente)
+        citas = self._cargar_citas(id_cliente)
+        return Cliente(
+                id_cliente = fila[0],
+                nombre = fila[1],
+                nacimiento = datetime.strptime(fila[2], "%Y-%m-%d").strftime("%d/%m/%Y"),
+                dolencias = self._cargar_dolencias(id_cliente),
+                citas = self._cargar_citas(id_cliente)
+            )
+        
+    def _cargar_citas(self, cliente_id):
+        '''Devuelve una lista de objetos Cita'''
+        filas = self.conexion.execute("SELECT fecha_cita, anotacion FROM citas WHERE cliente_id = ?", (cliente_id,)).fetchall()
+        citas = []
+        for fila in filas:
+            fecha_cita = datetime.strptime(fila[0], "%Y-%m-%d").strftime("%d/%m/%Y")
+            citas.append(Cita(fecha_cita = fecha_cita, 
+                              anotacion = fila[1]))
+        return citas
+
+    def _cargar_dolencias(self, cliente_id):
+        '''Devuelve una lista de objetos Dolencia'''
+        filas = self.conexion.execute("SELECT id, descripcion, inicio, estado, resolucion FROM dolencias WHERE cliente_id = ?", (cliente_id,)).fetchall()
+        dolencias = []
+        for fila in filas:
+            dolencia_id = fila[0]
+            inicio = datetime.strptime(fila[2], "%Y-%m-%d").strftime("%d/%m/%Y")
+            observaciones = self._cargar_observaciones(dolencia_id)
+            dolencias.append(Dolencia(descripcion = fila[1], 
+                            inicio = inicio, 
+                            estado = fila[3], 
+                            resolucion = fila[4],
+                            observaciones = observaciones)
+                            )
+        return dolencias
+
+    def _cargar_observaciones(self, cliente_id):
+        '''Devuelve una lista con las observaciones'''
+                                                                                                    # Ponemos ',' para convertir en tupla
+        filas = self.conexion.execute("SELECT fecha, texto FROM observaciones WHERE dolencia_id = ?", (cliente_id,)).fetchall()
+        observaciones = []
+        for fila in filas:
+            observaciones.append({
+                            "fecha": fila[0], 
+                            "texto": fila[1]
+            })
+        return observaciones
+ 
     def listar_clientes(self):
         """Devuelve una lista de dict con id y nombre del cliente"""
         clientes = []
