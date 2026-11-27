@@ -87,8 +87,8 @@ def agregar_cita(cliente_activo, repositorio):
     while True:
         fecha = input("Introduce el día de la nueva cita(DD/MM/AAAA): ")
         try:
-            cliente_activo.agregar_cita(fecha, anotacion)
-            repositorio.guardar(cliente_activo)
+            nueva_cita = cliente_activo.agregar_cita(fecha, anotacion)
+            repositorio.agregar_cita(cliente_activo.id_cliente, nueva_cita)
             print(f"Cita para '{cliente_activo.nombre}' agregada correctamente.")
             break
         except ValueError as e:

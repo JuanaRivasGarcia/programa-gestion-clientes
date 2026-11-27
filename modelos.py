@@ -125,8 +125,9 @@ class Cliente:
     # ----- Acciones sobre las citas -----
     def agregar_cita(self, fecha_cita, anotacion):
         """Añade cita al cliente"""
-        nueva_cita = Cita(fecha_cita, anotacion)
-        self.citas.append(nueva_cita)
+        nueva = Cita(fecha_cita, anotacion)
+        self.citas.append(nueva)
+        return nueva
 
     # ----- Acciones sobre dolencias -----
     def agregar_dolencia(self, descripcion, inicio):

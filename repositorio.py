@@ -93,6 +93,12 @@ class RepositorioClientes:
                 (cliente_id, cita.fecha_cita.strftime("%Y-%m-%d"), cita.anotacion),
             )
 
+    def agregar_cita(self, cliente_id, cita):
+        '''Añade una nueva cita al cliente'''
+        self.conexion.execute("INSERT INTO citas(cliente_id, fecha_cita, anotacion) VALUES (?,?,?)",
+                              (cliente_id, cita.fecha_cita.strftime("%Y-%m-%d"), cita.anotacion))
+        self.conexion.commit()
+
     def cargar(self, id_cliente):
         """Carga un cliente desde la base de datos"""
         # fetchone() devuelve una sola fila o None si no encuentra nada
