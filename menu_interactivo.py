@@ -22,25 +22,14 @@ def cabecera(titulo):
 def crear_cliente(repositorio):
     """Crea un cliente y lo guarda en el repositorio"""
     cabecera("crear cliente")
-    id_cliente = input("ID del cliente: ")
-    if (
-        not id_cliente.isalnum()
-    ):  # isalnum() devuelve True si el string solo tiene letras y nºs
-        print("El ID solo puede contener letras y números.")
-        return None
 
-    if repositorio.existe_cliente(id_cliente):  # si ya existe
-        print(f"Ya existe un cliente con el ID {id_cliente}. No se ha creado nada.")
-        return None  # no se crea nada
     nombre = input("Nombre: ")
     while True:
         fecha_nacimiento = input("Fecha de nacimiento (DD/MM/AAAA): ")
         try:
-            nuevo_cliente = Cliente(
-                id_cliente, nombre, fecha_nacimiento
-            )  # deja de ser None
+            nuevo_cliente = Cliente(None, nombre, fecha_nacimiento)
             repositorio.guardar(nuevo_cliente)  # se guarda en disco al momento
-            print(f"Cliente '{nombre}' creado y guardado con ID '{id_cliente}'.")
+            print(f"Cliente '{nombre}' creado y guardado con ID '{nuevo_cliente.id_cliente}'.")
             return nuevo_cliente  # devuelve el cliente que se ha creado
         except ValueError as e:
             print(e)  # muestra el mensaje del raise

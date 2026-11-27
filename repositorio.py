@@ -53,6 +53,7 @@ class RepositorioClientes:
     def guardar(self, cliente: Cliente):
         """Guarda los datos del cliente en la base de datos"""
         cliente_id = self._insertar_cliente(cliente)
+        cliente.id_cliente = cliente_id # Cliente se guarda el id
         self._guardar_dolencias(cliente_id, cliente.dolencias)
         self._guardar_citas(cliente_id, cliente.citas)
         self.conexion.commit()
